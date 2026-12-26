@@ -165,7 +165,9 @@ function tende() {
 }
 /* sulla pagina si scrive solo quello che è cambiato: riscrivere tutto a ogni quadro costa, e sul telefono si vede */
 const scritto = new WeakMap(), nota = b => { let q = scritto.get(b); if (!q) scritto.set(b, q = { w: -9, h: -9, t: "", o: -1, v: null }); return q; };
-const pos = (b, x, y, w, h) => { const q = nota(b), t = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; if (Math.abs(w - q.w) > 1.2 || Math.abs(h - q.h) > 1.2) { q.w = w; q.h = h; b.style.width = w.toFixed(1) + "px"; b.style.height = h.toFixed(1) + "px"; } if (t !== q.t) { q.t = t; b.style.transform = t; } };
+const pos = (b, x, y, w, h) => { // cambiare misura fa ridisegnare la scritta: si fa solo quando serve, e intanto la si tiene centrata
+  const q = nota(b); if (Math.abs(w - q.w) > Math.max(6, q.w * .12) || Math.abs(h - q.h) > Math.max(8, q.h * .12)) { q.w = w; q.h = h; b.style.width = w.toFixed(1) + "px"; b.style.height = h.toFixed(1) + "px"; }
+  const t = `translate3d(${(x + (w - q.w) / 2).toFixed(1)}px,${y.toFixed(1)}px,0)`; if (t !== q.t) { q.t = t; b.style.transform = t; } };
 const vela = (b, o) => { const q = nota(b); o = Math.round(o * 40) / 40; if (o !== q.o) { q.o = o; b.style.opacity = o; } };
 const svela = (b, si) => { const q = nota(b); if (si !== q.v) { q.v = si; b.style.visibility = si ? "" : "hidden"; } };
 const tremolo = $("tremolo");
@@ -444,3 +446,4 @@ $("scendi").onclick = async () => {
 };
 tende(); luci();
 }
+if (location.hash === "#prova") { const s = document.createElement("script"); s.src = "prova.js"; document.head.append(s); }

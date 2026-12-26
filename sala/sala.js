@@ -19,9 +19,9 @@ window.SALA=(()=>{
   /* il passo: conta che i quadri arrivino regolari, più che tanti. Se lo schermo fatica si toglie peso un gradino alla volta, e non si torna indietro */
   const passo={liv:0,min:0,v:[],r:16.7,calmo:false,prova:0,grado:[]};
   function gradini(){const d=devicePixelRatio||1;passo.grado=(telefono?[[1.75,0],[1.5,1],[1.25,1],[1.1,2]]:[[2,0],[1.5,1],[1.25,1],[1,2]]).map(([s,g])=>[Math.min(s,d),g]);
-    try{const q=JSON.parse(localStorage.getItem("archivio-passo")||"null");if(q&&Date.now()-q.d<6048e5)passo.liv=Math.min(3,q.l|0)}catch(e){}metti(passo.liv)}
-  function metti(l,scrivi){passo.liv=l;scala=passo.grado[l][0];passo.v=[];if(scrivi)try{localStorage.setItem("archivio-passo",JSON.stringify({l,d:Date.now()}))}catch(e){}}
-  function misura(ms){if(ms>250||window.FISSA)return;const q=passo.v;q.push(ms);if(q.length<48)return;passo.v=[];
+    try{const q=JSON.parse(localStorage.getItem("archivio-passo-2")||"null");if(q&&Date.now()-q.d<6048e5)passo.liv=Math.min(3,q.l|0)}catch(e){}metti(passo.liv)}
+  function metti(l,scrivi){passo.liv=l;scala=passo.grado[l][0];passo.v=[];if(scrivi)try{localStorage.setItem("archivio-passo-2",JSON.stringify({l,d:Date.now()}))}catch(e){}}
+  function misura(ms){if(ms>250||window.FISSA||passo.blocca)return;const q=passo.v;q.push(ms);if(q.length<48)return;passo.v=[];
     const s=q.slice().sort((a,b)=>a-b),med=s[24],storti=q.filter(x=>x>med*1.45||x<med*.62).length;passo.r=Math.min(passo.r,Math.max(6.9,s[3]));
     if(passo.prova){const p=passo.prova;passo.prova=0;if(med>p*.8)return metti(passo.liv-1)}                                            // togliere peso non è servito: era lo schermo ad andare piano
     const male=storti>5||med>40,tardo=med>27&&!passo.min&&!passo.tentato;
@@ -31,7 +31,7 @@ window.SALA=(()=>{
 
   const COM=`#version 300 es
 precision highp float;
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+mediump vec3 aces(mediump vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 float gr(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}`;
   const VS=`#version 300 es
 in vec2 p;out vec2 s;void main(){s=p;gl_Position=vec4(p,0.,1.);}`;
@@ -40,27 +40,27 @@ in vec2 s;out vec4 o;
 uniform sampler2D bella,w0,w1,w2,w3,w4,brace,figura,interno,porte,lume;
 uniform vec3 F,R,U;uniform vec2 T;uniform vec4 I[5];uniform float Ib,lod,lodP,Ip,tempo;uniform vec4 fig,zonaB,zonaI;uniform vec3 porta;
 const float PI=3.14159265;
-float som;
+mediump float som;
 vec2 uvd(float az,float el){return vec2(az/(2.*PI)+.5,(${EL_ALTO}.*PI/180.-el)/(${EL_ALTO-EL_BASSO}.*PI/180.));}
 /* le porte hanno una loro immagine, tre volte più fitta: serve quando ci si avvicina */
-vec3 fitta(vec2 uv,vec3 L){
+mediump vec3 fitta(vec2 uv,mediump vec3 L){
   float t=uv.x*8.-4.,k=floor(t+.5),x=(t-k)*768.,y=uv.y*2017.;int i=int(mod(k+8.,8.));bool u=i==0;
   vec2 m=u?vec2(139.,735.):vec2(97.,828.),g=vec2((x+m.x)/(2.*m.x),(y-m.y)/(1197.-m.y));if(g.x<0.||g.x>1.||g.y<0.||g.y>1.)return L;
   vec2 b=u?vec2(834.,1386.):vec2(582.,1107.),o=u?vec2(2328.,0.):vec2(float((i-1)%4)*582.,float((i-1)/4)*1107.);vec2 f=min(g,1.-g)*b;
-  vec3 P=textureLod(porte,(o+clamp(g*b,vec2(1.),b-1.))/vec2(3162.,2214.),lodP).rgb;return mix(L,P,Ip*smoothstep(3.,20.,min(f.x,f.y)));}
+  mediump vec3 P=textureLod(porte,(o+clamp(g*b,vec2(1.),b-1.))/vec2(3162.,2214.),lodP).rgb;return mix(L,P,Ip*smoothstep(3.,20.,min(f.x,f.y)));}
 float quanta(vec2 uv){
   vec4 a=textureLod(w0,uv,0.),b=textureLod(w1,uv,0.),c=textureLod(w2,uv,0.),d=textureLod(w3,uv,0.);float e=textureLod(w4,uv,0.).r;
   a*=a;b*=b;c*=c;d*=d;e*=e;const vec4 u=vec4(1.);
   float w=dot(a,I[0])+dot(b,I[1])+dot(c,I[2])+dot(d,I[3])+e*I[4].x,tot=max(dot(a,u)+dot(b,u)+dot(c,u)+dot(d,u)+e,.02);
   return w/tot;}
-vec3 luce(vec2 uv,float w){
-  vec3 L=textureLod(bella,uv,lod).rgb;if(Ip>0.)L=fitta(uv,L);L=pow(L,vec3(2.6))*4.;
+mediump vec3 luce(vec2 uv,mediump float w){
+  mediump vec3 L=textureLod(bella,uv,lod).rgb;if(Ip>0.)L=fitta(uv,L);L=pow(L,vec3(2.6))*4.;
   som=w;L*=som+.010;return L*mix(vec3(.78,.95,1.26),vec3(1.),smoothstep(.0,.35,som));}
 bool arco(float x,float y){x=abs(x);if(y<${PS})return x<${PW}&&y>.07;float r=${((PR*PR+PW*PW)/(2*PW)).toFixed(5)},c=r-${PW};return (x+c)*(x+c)+(y-${PS})*(y-${PS})<r*r;}
 void main(){
   vec3 d=normalize(F+R*s.x*T.x+U*s.y*T.y);
   float az=atan(d.x,d.z),el=asin(clamp(d.y,-1.,1.));vec2 uv=uvd(az,el);
-  float lq=texture(lume,s*.5+.5).r;vec3 L=luce(uv,lq*lq*2.);
+  mediump float lq=texture(lume,s*.5+.5).r;mediump vec3 L=luce(uv,lq*lq*2.);
   if(porta.z>.5){ // l'anta che gira sui cardini
     float da=az-porta.x;da-=2.*PI*floor(da/(2.*PI)+.5);
     if(abs(da)<.30){
@@ -134,12 +134,14 @@ void main(){
   window.FIAMMA={V:VF,F:FF};                       // le stesse fiammelle servono all'ingresso
   /* le parti pesanti si preparano senza fermare lo schermo: i programmi si compilano da parte, le immagini si aprono da parte e si caricano a strisce */
   const respiro=()=>new Promise(r=>setTimeout(r,60));
+  async function calma(max=9000){for(const f=performance.now()+max;performance.now()<f;){await respiro();if(!v.meta&&!segue&&Math.abs(v.vy)+Math.abs(v.vp)<.01&&performance.now()-toccato>500)return}}
+  let toccato=0;
   async function scalda(lista){const x=gl.getExtension("KHR_parallel_shader_compile");if(!x)return;const L=[];for(const[a,b,nomi]of lista){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h)}nomi.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);L.push(p);pronti.set(a+b,p)}
     for(let k=0;k<200&&!L.every(p=>gl.getProgramParameter(p,x.COMPLETION_STATUS_KHR));k++)await respiro()}
   const pronti=new Map(),aperta=async i=>{if(!window.createImageBitmap)return i;try{return await createImageBitmap(i)}catch(e){return i}};
-  async function aStrisce(i,W,H,n){const t=nuovaTex(false,true),l=Math.floor(Math.log2(Math.max(W,H)))+1;gl.texStorage2D(gl.TEXTURE_2D,l,gl.RGBA8,W,H);
-    for(let k=0;k<n;k++){const y=Math.floor(H*k/n),h=Math.floor(H*(k+1)/n)-y,b=await createImageBitmap(i,0,y,W,h);await respiro();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,b);b.close&&b.close()}
-    await respiro();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);return t}
+  async function aStrisce(i,W,H,n){await i.decode?.().catch(()=>{});const t=nuovaTex(false,true),l=Math.floor(Math.log2(Math.max(W,H)))+1;gl.texStorage2D(gl.TEXTURE_2D,l,gl.RGBA8,W,H);
+    for(let k=0;k<n;k++){const y=Math.floor(H*k/n),h=Math.floor(H*(k+1)/n)-y,b=await createImageBitmap(i,0,y,W,h);await calma(1500);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,b);b.close&&b.close()}
+    await calma();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);return t}
   function programma(a,b,nomi){const p=pronti.get(a+b)||gl.createProgram();if(pronti.has(a+b)&&gl.getProgramParameter(p,gl.LINK_STATUS)){pronti.delete(a+b);const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const q=gl.getActiveUniform(p,i).name;u[q.replace("[0]","")]=gl.getUniformLocation(p,q)}return{p,u}}for(const[t,s]of[[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
     nomi.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
     const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const q=gl.getActiveUniform(p,i).name;u[q.replace("[0]","")]=gl.getUniformLocation(p,q)}return{p,u}}
@@ -186,9 +188,11 @@ void main(){
   /* le stanze si caricano la prima volta che ci si avvicina alla porta */
   const stanze={};
   function prepara(id){const o=innerWidth/innerHeight>.95?"o":"v",n=id+"-"+o;return stanze[n]||(stanze[n]=(async()=>{await LEGGERO(script,"stanze/"+n+".js");const s=STANZE[n],[b,p]=await Promise.all([immagine(s.bella),immagine(s.peso)]);const[b2,p2]=await Promise.all([aperta(b),aperta(p)]);const r={b:daImg(b2,false,true),p:daImg(p2),ar:b.naturalWidth/b.naturalHeight,fiamme:s.fiamme,tinta:id==="vuoto"?[.38,.80,.90]:[1,1,1]};delete s.bella;delete s.peso;return r})().catch(e=>{delete stanze[n];throw e}))}
-  let W=1,H=1,tx=1,ty=1,Fv,Rv,Uv;
+  let W=1,H=1,tx=1,ty=1,Fv,Rv,Uv,Wc=0,Hc=0;
+  const misuraTelo=()=>{Wc=cv.clientWidth||innerWidth;Hc=cv.clientHeight||innerHeight};
+  if(window.ResizeObserver)new ResizeObserver(misuraTelo).observe(cv);addEventListener("resize",misuraTelo);
   function vista(){
-    W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;const a=W/H;
+    if(!Wc)misuraTelo();W=Wc;H=Hc;const a=W/H;
     let vf=(a<.62?88:a<.85?78:a<1.2?66:54)*D;vf=2*Math.atan(Math.tan(vf/2)/v.zoom);ty=Math.tan(vf/2);tx=ty*a;if(tx>1.2){tx=1.2;ty=tx/a}
     const vm=Math.atan(ty);const su=EL_ALTO*D-vm-.02,giu=EL_BASSO*D+vm+.02;v.pitch=su<giu?(su+giu)/2:Math.min(su,Math.max(giu,Math.min(.5,Math.max(-.55,v.pitch))));
     const cy=Math.cos(v.yaw),sy=Math.sin(v.yaw),cp=Math.cos(v.pitch),sp=Math.sin(v.pitch);
@@ -207,14 +211,14 @@ void main(){
     gl.uniform1f(u.piatta,piatta?1:0);gl.uniform1f(u.tempo,t%1000);if(piatta){gl.uniform2f(u.taglio,taglio[0],taglio[1]);gl.uniform2f(u.T,H/W,1)}else{gl.uniform3fv(u.F,Fv);gl.uniform3fv(u.R,Rv);gl.uniform3fv(u.U,Uv);gl.uniform2f(u.T,tx,ty)}
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);for(const a of[1,0]){gl.uniform1i(u.alone,a);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}gl.disable(gl.BLEND);gl.bindVertexArray(null)}
   function lega(u,l){l.forEach(([n,t],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u[n],i)})}
-  let tremito=1,entrato=0;
+  let tremito=1,entrato=0;const luciOra=new Float32Array(20);
   function quadro(ms){
     if(ferma)return;requestAnimationFrame(quadro);const da=ms-ultimo;if(!window.FISSA&&da<(modo!=="sala"?(passo.calmo?44:27):Math.max(passo.min,telefono?10.2:0)))return;   // dentro le stanze bastano 30 fotogrammi
-    const dt=Math.min(.05,(ms-ultimo)/1000||.016);ultimo=ms;nq++;const t=(ms-t0)/1000;if(modo==="sala"&&ms-entrato>1500)misura(da);
-    const pw=Math.round((cv.clientWidth||innerWidth)*scala),ph=Math.round((cv.clientHeight||innerHeight)*scala);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+    const dt=Math.min(.05,(ms-ultimo)/1000||.016);ultimo=ms;nq++;const t=(ms-t0)/1000,via0=passo.qd?performance.now():0;if(passo.qd)passo.qd.push(da);if(modo==="sala"&&ms-entrato>1500)misura(da);
+    if(!Wc)misuraTelo();const pw=Math.round(Wc*scala),ph=Math.round(Hc*scala);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
     gl.viewport(0,0,pw,ph);
     if(modo==="stanza"&&stanza){
-      W=cv.clientWidth;H=cv.clientHeight;const a=W/H,taglio=a>stanza.ar?[1,stanza.ar/a]:[a/stanza.ar,1],A=tremola(t,201),B=tremola(t,233),u=pr.tavolo.u;tremito=(A+B)/2;
+      W=Wc;H=Hc;const a=W/H,taglio=a>stanza.ar?[1,stanza.ar/a]:[a/stanza.ar,1],A=tremola(t,201),B=tremola(t,233),u=pr.tavolo.u;tremito=(A+B)/2;
       gl.useProgram(pr.tavolo.p);lega(u,[["bella",stanza.b],["peso",stanza.p]]);gl.uniform2f(u.taglio,...taglio);gl.uniform2f(u.I2,A,B);gl.uniform3fv(u.tinta,stanza.tinta);gl.uniform1f(u.tempo,t%1000);gl.bindVertexArray(geo.va);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       const d=geo.fd;stanza.fiamme.forEach((f,i)=>d.set([f[0],f[1],f[2],f[3],(f[4]?B:A)*.95,i*.37+.1,0],i*7));disegnaFiamme(stanza.fiamme.length,d,true,taglio,t);ognuno&&ognuno(tremito);return}
     if(v.meta){const m=v.meta;m.t=Math.min(1,m.t+dt/m.dur);const e=m.curva==="entra"?m.t*m.t*(1.6-.6*m.t):m.t<.5?4*m.t**3:1-Math.pow(-2*m.t+2,3)/2;v.yaw=m.y0+m.dy*e;v.pitch=m.p0+(m.p1-m.p0)*e;v.zoom=m.z0*Math.pow(m.z1/m.z0,e);if(m.t>=1){v.meta=null;m.fine&&m.fine()}}
@@ -229,10 +233,12 @@ void main(){
       const via=fig.t>30||Math.abs(dAng(fig.az,fig.da))>bordo*2+.75;fig.forza+=((via?0:1)-fig.forza)*(1-Math.exp(-dt*(via?1.5:1.1)));
       fig.az+=fig.verso*dt*fig.vel;fig.passi+=dt*fig.vel/.098;if(fig.passi>.92){fig.passi=0;suFig&&suFig(g/(bordo*1.6),Math.max(.12,1-Math.abs(g)/2)*fig.forza)}
       if(via&&fig.forza<.02||fig.t>4&&fig.verso*g>bordo+.42)fig.attiva=false}
-    const I=new Float32Array(20),FI=tremaFuoco(t);I[0]=luce.ora[0]*tremola(t,1);I[1]=luce.ora[0]*tremola(t,2);I[FUOCO]=luce.ora[9]*FI;
+    const I=luciOra,FI=tremaFuoco(t);I[0]=luce.ora[0]*tremola(t,1);I[1]=luce.ora[0]*tremola(t,2);I[FUOCO]=luce.ora[9]*FI;
     for(let k=1;k<8;k++){let f=luce.ora[k];if(fig.attiva){const q=Math.abs(dAng(fig.az,k*Math.PI/4));f*=1-.30*fig.forza*Math.exp(-q*q*26)}I[2*k]=f*.84*tremola(t,2*k+1);I[2*k+1]=f*.84*tremola(t,2*k+2)}
     tremito=I[0]*.5+I[1]*.5;
-    {const lw=Math.max(64,Math.round(pw/3)),lh=Math.max(64,Math.round(ph/3)),q=telaLume(lw,lh),w=pr.lume.u;gl.bindFramebuffer(gl.FRAMEBUFFER,q.f);gl.viewport(0,0,lw,lh);gl.useProgram(pr.lume.p);lega(w,[["w0",tex.w0],["w1",tex.w1],["w2",tex.w2],["w3",tex.w3],["w4",tex.w4]]);gl.uniform3fv(w.F,Fv);gl.uniform3fv(w.R,Rv);gl.uniform3fv(w.U,Uv);gl.uniform2f(w.T,tx,ty);gl.uniform4fv(w.I,I);gl.bindVertexArray(geo.va);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,pw,ph)}
+    {const lw=Math.max(64,Math.round(pw/3)),lh=Math.max(64,Math.round(ph/3)),q=telaLume(lw,lh),w=pr.lume.u;gl.bindFramebuffer(gl.FRAMEBUFFER,q.f);gl.viewport(0,0,lw,lh);gl.useProgram(pr.lume.p);lega(w,[["w0",tex.w0],["w1",tex.w1],["w2",tex.w2],["w3",tex.w3],["w4",tex.w4]]);gl.uniform3fv(w.F,Fv);gl.uniform3fv(w.R,Rv);gl.uniform3fv(w.U,Uv);gl.uniform2f(w.T,tx,ty);gl.uniform4fv(w.I,I);gl.bindVertexArray(geo.va);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+    let gattiV=null;if(window.GATTI&&GATTI.pronti){const V={F:Fv,R:Rv,U:Uv,tx,ty,yaw:v.yaw,pw,ph,quad:geo.va,w4:tex.w4,I,lat:Math.atan(tx),tel:telefono,alterna:telefono||passo.liv>1,n:nq,liv:piccolo?2:passo.grado.length?passo.grado[passo.liv][1]:0};try{GATTI.passo(RIDOTTO?0:dt,V);if(anta.phi<.02&&v.zoom<4&&!GATTI.spenti){GATTI.prepara(V,t);gattiV=V}}catch(e){GATTI.pronti=false;console.warn("gatti",e)}}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,pw,ph);
     const u=pr.sala.u;gl.useProgram(pr.sala.p);lega(u,[["bella",tex.bella],["w0",tex.w0],["w1",tex.w1],["w2",tex.w2],["w3",tex.w3],["w4",tex.w4],["brace",tex.brace],["figura",tex.figura],["interno",tex.interno],["porte",tex.porte||tex.interno],["lume",lume.t]]);
     gl.uniform3fv(u.F,Fv);gl.uniform3fv(u.R,Rv);gl.uniform3fv(u.U,Uv);gl.uniform2f(u.T,tx,ty);gl.uniform1f(u.tempo,t%1000);
     gl.uniform4fv(u.I,I);gl.uniform1f(u.Ib,luce.ora[8]);{const q=Math.log2(tex.w/(2*Math.PI)*(2*tx/pw))-.35;gl.uniform1f(u.lod,Math.max(0,q));gl.uniform1f(u.lodP,Math.max(0,Math.log2(18432/(2*Math.PI)*(2*tx/pw))-.45))}if(tex.porte)porteOra=Math.min(1,porteOra+dt*.9);gl.uniform1f(u.Ip,porteOra);
@@ -240,10 +246,10 @@ void main(){
     const pa=anta.k*Math.PI/4;gl.uniform3f(u.porta,Math.atan2(Math.sin(pa),Math.cos(pa)),anta.phi,anta.phi>.002?1:0);
     gl.bindVertexArray(geo.va);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     const d=geo.fd;fiamme.forEach((f,i)=>{const g=f[4],b=g===FUOCO;let k=I[g];if(fig.attiva&&g>1&&!b){const a=Math.atan2(f[0],f[2]);k*=1-.62*fig.forza*Math.exp(-Math.pow(dAng(a,fig.az)/.085,2))}d.set([f[0],f[1]-1.62-(b?0:.012*f[3]),f[2],f[3]*(b?.92+.16*FI:1),b?.75+.35*(k-.5):Math.min(1.15,k),i*.137,b?1:0],i*7)});
-    if(window.GATTI&&GATTI.pronti){const V={F:Fv,R:Rv,U:Uv,tx,ty,yaw:v.yaw,pw,ph,quad:geo.va,w4:tex.w4,I,lat:Math.atan(tx),tel:telefono,alterna:telefono||passo.liv>1,n:nq,liv:piccolo?2:passo.grado.length?passo.grado[passo.liv][1]:0};try{GATTI.passo(RIDOTTO?0:dt,V);if(anta.phi<.02&&v.zoom<4)GATTI.disegna(V,t)}catch(e){GATTI.pronti=false;console.warn("gatti",e)}}
-    disegnaFiamme(fiamme.length,d,false,null,t);SUONI.gira(v.yaw,v.zoom);ognuno&&ognuno(tremito);
+    if(gattiV)try{GATTI.posa(gattiV)}catch(e){GATTI.pronti=false;console.warn("gatti",e)}
+    disegnaFiamme(fiamme.length,d,false,null,t);SUONI.gira(v.yaw,v.zoom);ognuno&&ognuno(tremito);if(passo.js)passo.js.push(performance.now()-via0);
   }
-  return{carica,prepara,v,luce,fig,anta,proietta,dAng,vista,
+  return{carica,prepara,peso:metti,v,luce,fig,anta,proietta,dAng,vista,
     get pronta(){return pronta},get lat(){return Math.atan(tx)},get modo(){return modo},passo,
     suQuadro(f){ognuno=f},
     via(){if(!pronta||!ferma)return;ferma=false;ultimo=entrato=performance.now();if(!t0)t0=ultimo;requestAnimationFrame(quadro)},
@@ -254,6 +260,6 @@ void main(){
     /* un gatto toccato: lo sguardo lo segue finché non si trascina altrove */
     segui(g){v.meta=null;v.vy=v.vp=0;segue={g,t:.25,zoom:Math.max(1.9,Math.min(3.1,Math.hypot(g.p[0],g.p[2])*.72))}},get segue(){return segue},
     passa(suono){if(fig.attiva||modo!=="sala"||v.zoom>1.25)return false;suFig=suono;const b=Math.atan(tx);fig.verso=Math.random()<.5?1:-1;fig.az=fig.da=v.yaw-fig.verso*(b+.16);fig.passi=0;fig.t=0;fig.forza=0;fig.vel=.098;fig.sosta=Math.random()<.45?1.6+Math.random()*1.4:0;fig.dove=(Math.random()-.5)*b*.7;fig.attiva=true;return true},
-    trascina(dx,dy,dt){const k=2*Math.atan(tx)/W;v.meta=null;segue=null;v.yaw-=dx*k;v.pitch+=dy*k;const q=Math.max(.008,dt);v.vy=v.vy*.5-.5*dx*k/q;v.vp=v.vp*.5+.5*dy*k/q}
+    trascina(dx,dy,dt){toccato=performance.now();const k=2*Math.atan(tx)/W;v.meta=null;segue=null;v.yaw-=dx*k;v.pitch+=dy*k;const q=Math.max(.008,dt);v.vy=v.vy*.5-.5*dx*k/q;v.vp=v.vp*.5+.5*dy*k/q}
   };
 })();
