@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://archiviodeisigilli.github.io/sitemap.xml
