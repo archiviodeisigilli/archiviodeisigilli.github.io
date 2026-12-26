@@ -446,4 +446,4 @@ $("scendi").onclick = async () => {
 };
 tende(); luci();
 }
-if (location.hash === "#prova") { const s = document.createElement("script"); s.src = "prova.js"; document.head.append(s); }
+if (location.hash === "#prova") { const s = document.createElement("script"); s.src = "prova.js?7b13f74f"; document.head.append(s); }

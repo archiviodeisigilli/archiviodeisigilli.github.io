@@ -148,7 +148,7 @@ void main(){
   function nuovaTex(ripeti,mip){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,ripeti?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);return t}
   const daImg=(i,rip,mip)=>{const t=nuovaTex(rip,mip);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,gl.RGB,gl.UNSIGNED_BYTE,i);if(mip)gl.generateMipmap(gl.TEXTURE_2D);return t};
   const immagine=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
-  const script=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+  const script=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src+"?7b13f74f";s.onload=ok;s.onerror=no;document.head.append(s)});
   function texFigura(){ // la sagoma dell'archivista, di profilo: cappuccio, schiena curva, un librone al petto, le chiavi alla cintola
     const c=document.createElement("canvas");c.width=512;c.height=1024;const x=c.getContext("2d");x.fillStyle="#fff";x.strokeStyle="#fff";x.lineJoin=x.lineCap="round";
     const f=(p,...b)=>{x.beginPath();x.moveTo(...p);for(const q of b)q.length>2?x.bezierCurveTo(...q):x.lineTo(...q);x.closePath();x.fill()};
