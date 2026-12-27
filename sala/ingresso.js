@@ -33,7 +33,7 @@ void main(){
   function prog(a,b,nomi){const p=gl.createProgram();for(const[t,x]of[[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){const h=gl.createShader(t);gl.shaderSource(h,x);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
     nomi.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const q=gl.getActiveUniform(p,i).name;u[q.replace("[0]","")]=gl.getUniformLocation(p,q)}return{p,u}}
   const img=x=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=x});
-  const script=x=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=x+"?7b13f74f";e.onload=ok;e.onerror=no;document.head.append(e)});
+  const script=x=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=x+"?356e3f73";e.onload=ok;e.onerror=no;document.head.append(e)});
   const tex=i=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[a,b]of[["WRAP_S","CLAMP_TO_EDGE"],["WRAP_T","CLAMP_TO_EDGE"],["MAG_FILTER","LINEAR"],["MIN_FILTER","LINEAR_MIPMAP_LINEAR"]])gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+a],gl[b]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,gl.RGB,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);return t};
   async function prendi(k,file){await LEGGERO(script,file);const d=PORTONE[k],[b,p]=await Promise.all([img(d.bella),img(d.peso)]);const r={b:tex(b),p:tex(p),r:d.riquadro,f:d.fiamme};delete PORTONE[k];return r}
   const fatte={};

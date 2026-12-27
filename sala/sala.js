@@ -16,17 +16,20 @@ window.SALA=(()=>{
   const anta={k:0,phi:0,meta:0,dur:1.7};
   /* chi seguire con lo sguardo, quando si tocca un gatto */
   let segue=null,piccolo=false;
-  /* il passo: conta che i quadri arrivino regolari, più che tanti. Se lo schermo fatica si toglie peso un gradino alla volta, e non si torna indietro */
-  const passo={liv:0,min:0,v:[],r:16.7,calmo:false,prova:0,grado:[]};
+  /* il passo: conta che i quadri arrivino regolari, più che tanti. Se lo schermo fatica si toglie peso un gradino alla volta.
+     Mentre si caricano gatti e porte non si giudica: li' gli scatti passano da soli. Se poi tutto fila liscio si riprova a salire; se non regge si torna giu' e per una settimana non si insiste */
+  const passo={liv:0,min:0,v:[],r:16.7,calmo:false,prova:0,grado:[],carichi:0,buoni:0,tetto:0};
   function gradini(){const d=devicePixelRatio||1;passo.grado=(telefono?[[1.75,0],[1.5,1],[1.25,1],[1.1,2]]:[[2,0],[1.5,1],[1.25,1],[1,2]]).map(([s,g])=>[Math.min(s,d),g]);
-    try{const q=JSON.parse(localStorage.getItem("archivio-passo-2")||"null");if(q&&Date.now()-q.d<6048e5)passo.liv=Math.min(3,q.l|0)}catch(e){}metti(passo.liv)}
-  function metti(l,scrivi){passo.liv=l;scala=passo.grado[l][0];passo.v=[];if(scrivi)try{localStorage.setItem("archivio-passo-2",JSON.stringify({l,d:Date.now()}))}catch(e){}}
-  function misura(ms){if(ms>250||window.FISSA||passo.blocca)return;const q=passo.v;q.push(ms);if(q.length<48)return;passo.v=[];
+    try{const q=JSON.parse(localStorage.getItem("archivio-passo-2")||"null");if(q&&Date.now()-q.d<6048e5){passo.liv=Math.min(3,q.l|0);passo.tetto=Math.min(3,q.t|0)}}catch(e){}metti(passo.liv)}
+  function metti(l,scrivi){passo.liv=l;passo.buoni=0;scala=passo.grado[l][0];passo.v=[];if(scrivi)try{localStorage.setItem("archivio-passo-2",JSON.stringify({l,t:passo.tetto,d:Date.now()}))}catch(e){}}
+  function misura(ms){if(passo.carichi>0||ms>250||window.FISSA||passo.blocca)return;const q=passo.v;q.push(ms);if(q.length<48)return;passo.v=[];
     const s=q.slice().sort((a,b)=>a-b),med=s[24],storti=q.filter(x=>x>med*1.45||x<med*.62).length;passo.r=Math.min(passo.r,Math.max(6.9,s[3]));
     if(passo.prova){const p=passo.prova;passo.prova=0;if(med>p*.8)return metti(passo.liv-1)}                                            // togliere peso non è servito: era lo schermo ad andare piano
+    if(passo.salito&&med>passo.prima*1.35){passo.salito=false;passo.tetto=passo.liv+1;return metti(passo.tetto,true)}                           // piu' nitido ma piu' lento: non vale la pena
     const male=storti>5||med>40,tardo=med>27&&!passo.min&&!passo.tentato;
-    if(male){passo.brutti=(passo.brutti||0)+1;if(passo.brutti<2)return;passo.brutti=0;if(passo.liv<3)metti(passo.liv+1,true);else if(!passo.min)passo.min=33.3-passo.r*.5}
-    else{passo.brutti=0;if(tardo&&passo.liv<3){passo.tentato=true;passo.prova=med;metti(passo.liv+1)}}}
+    if(male){passo.buoni=0;passo.brutti=(passo.brutti||0)+1;if(passo.brutti<2)return;passo.brutti=0;if(passo.salito){passo.salito=false;passo.tetto=passo.liv+1}if(passo.liv<3)metti(passo.liv+1,true);else if(!passo.min)passo.min=33.3-passo.r*.5}
+    else{passo.brutti=0;if(tardo&&passo.liv<3){passo.tentato=true;passo.prova=med;metti(passo.liv+1)}
+      else if(storti<2&&med<19&&!passo.calmo&&++passo.buoni>=8){passo.buoni=0;if(passo.salito){passo.salito=false;metti(passo.liv,true)}else if(passo.liv>passo.tetto&&!passo.min){passo.salito=true;passo.prima=med;metti(passo.liv-1)}}}}
   let fiamme=[],suFig=null,stanza=null,ognuno=null,porteOra=0;
 
   const COM=`#version 300 es
@@ -148,7 +151,7 @@ void main(){
   function nuovaTex(ripeti,mip){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,ripeti?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);return t}
   const daImg=(i,rip,mip)=>{const t=nuovaTex(rip,mip);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,gl.RGB,gl.UNSIGNED_BYTE,i);if(mip)gl.generateMipmap(gl.TEXTURE_2D);return t};
   const immagine=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
-  const script=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src+"?7b13f74f";s.onload=ok;s.onerror=no;document.head.append(s)});
+  const script=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src+"?356e3f73";s.onload=ok;s.onerror=no;document.head.append(s)});
   function texFigura(){ // la sagoma dell'archivista, di profilo: cappuccio, schiena curva, un librone al petto, le chiavi alla cintola
     const c=document.createElement("canvas");c.width=512;c.height=1024;const x=c.getContext("2d");x.fillStyle="#fff";x.strokeStyle="#fff";x.lineJoin=x.lineCap="round";
     const f=(p,...b)=>{x.beginPath();x.moveTo(...p);for(const q of b)q.length>2?x.bezierCurveTo(...q):x.lineTo(...q);x.closePath();x.fill()};
@@ -182,8 +185,9 @@ void main(){
     gl.bindBuffer(gl.ARRAY_BUFFER,geo.f);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,0);gl.vertexAttribDivisor(1,1);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,28,16);gl.vertexAttribDivisor(2,1);
     cv.addEventListener("webglcontextlost",e=>{e.preventDefault();location.reload()});
     delete S.bella;delete S.pesi;delete S.brace;delete S.interno;pronta=true;avanti(1);
-    script("gatti-dati.js").then(()=>script("gatti.js")).then(()=>scalda(GATTI.fonti())).then(()=>GATTI.avvia(gl,programma,mPesi,mBella,fiamme)).catch(e=>console.warn("gatti",e));
-    if(!piccola)script("stanza-porte.js").then(()=>immagine(S.porte)).then(async i=>{tex.porte=window.createImageBitmap?await aStrisce(i,i.naturalWidth,i.naturalHeight,6).catch(()=>daImg(i,false,true)):daImg(i,false,true);delete S.porte}).catch(()=>{});
+    passo.carichi=piccola?1:2;const fatto=()=>setTimeout(()=>passo.carichi--,700);
+    script("gatti-dati.js").then(()=>script("gatti.js")).then(()=>scalda(GATTI.fonti())).then(()=>GATTI.avvia(gl,programma,mPesi,mBella,fiamme)).catch(e=>console.warn("gatti",e)).finally(fatto);
+    if(!piccola)script("stanza-porte.js").then(()=>immagine(S.porte)).then(async i=>{tex.porte=window.createImageBitmap?await aStrisce(i,i.naturalWidth,i.naturalHeight,6).catch(()=>daImg(i,false,true)):daImg(i,false,true);delete S.porte}).catch(()=>{}).finally(fatto);
   }
   /* le stanze si caricano la prima volta che ci si avvicina alla porta */
   const stanze={};
